@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p \"D:/GitGithub/Claude/opsair/.claude/skills/occ-table\")",
+      "Bash(mkdir -p \"D:/GitGithub/Claude/opsair/.claude/skills/dispatch-flow\")",
+      "Bash(mkdir -p \"D:/GitGithub/Claude/opsair/.claude/skills/special-items\")",
+      "Bash(mkdir -p \"D:/GitGithub/Claude/opsair/.claude/skills/frontend-design\")",
+      "Bash(cp \"C:/Users/tiago/.claude/plugins/marketplaces/claude-plugins-official/plugins/frontend-design/skills/frontend-design/SKILL.md\" \"D:/GitGithub/Claude/opsair/.claude/skills/frontend-design/SKILL.md\")",
+      "Bash(npx ctx7:*)",
+      "Skill(update-config)",
+      "Bash(claude mcp:*)",
+      "Bash(start *)"
+    ]
+  }
+}

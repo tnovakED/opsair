@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OPSAIR — GOL · BSB</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#080c14;--bg2:#0d1420;--panel:#0f1825;--border:#1e2d42;--border2:#243550;--accent:#00c2ff;--orange:#ff6b00;--green:#00e676;--yellow:#ffd600;--red:#ff3d3d;--purple:#a78bfa;--text:#e0eaf5;--text2:#7a9ab8;--text3:#3d5a78;--mono:'JetBrains Mono',monospace;--head:'Rajdhani',sans-serif;--body:'Barlow',sans-serif;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;overflow-x:auto;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,194,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,194,255,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+.topbar{position:sticky;top:0;z-index:200;background:rgba(8,12,20,0.98);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:56px;}
+.logo{font-family:var(--head);font-size:20px;font-weight:700;letter-spacing:3px;color:var(--accent);}
+.logo span{color:var(--text2);font-weight:400;}
+.logo-sub{font-size:9px;letter-spacing:2px;color:var(--text3);font-family:var(--mono);}
+.clock{font-family:var(--mono);font-size:17px;color:var(--accent);letter-spacing:2px;}
+.sector-tabs{display:flex;gap:6px;align-items:center;}
+.tab-group{display:flex;align-items:center;gap:1px;}
+.sector-tab{font-family:var(--head);font-size:11px;font-weight:600;letter-spacing:1px;padding:6px 13px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+.sector-tab:hover{border-color:var(--accent);color:var(--accent);}
+.sector-tab.active{background:rgba(0,194,255,0.1);border-color:var(--accent);color:var(--accent);}
+.sector-tab.toc.active{background:rgba(255,107,0,0.1);border-color:var(--orange);color:var(--orange);}
+.sector-tab.ttri.active{background:rgba(0,230,118,0.1);border-color:var(--green);color:var(--green);}
+.sector-tab.taux.active{background:rgba(167,139,250,0.1);border-color:var(--purple);color:var(--purple);}
+.newtab-btn{font-size:11px;background:rgba(0,194,255,0.05);border:1px solid var(--border);border-left:none;color:var(--text3);cursor:pointer;padding:5px 7px;height:32px;transition:all 0.2s;}
+.newtab-btn:hover{background:rgba(0,194,255,0.12);color:var(--accent);border-color:var(--accent);}
+.view{display:none;}.view.active{display:block;}
+.statsbar{display:flex;gap:1px;background:var(--border);border-bottom:1px solid var(--border);}
+.stat{flex:1;background:var(--bg2);padding:10px 14px;display:flex;align-items:center;gap:10px;}
+.sv{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent);}
+.sl{font-family:var(--head);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);}
+.wrap{position:relative;z-index:1;padding:20px 32px;max-width:1280px;margin:0 auto;}
+#view-occ .wrap{max-width:none;padding:12px 20px 20px;}
+.occ-banners{padding:8px 32px 0;display:flex;flex-wrap:wrap;gap:8px;}
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.toolbar-left{display:flex;align-items:center;gap:10px;}
+.tlabel{font-family:var(--head);font-size:16px;font-weight:600;letter-spacing:2px;color:var(--text);}
+.tag{font-size:9px;letter-spacing:2px;padding:3px 8px;border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);}
+.tag.g{border-color:var(--green);color:var(--green);}.tag.o{border-color:var(--orange);color:var(--orange);}.tag.y{border-color:var(--yellow);color:var(--yellow);}.tag.p{border-color:var(--purple);color:var(--purple);}
+.btn-add{font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:2px;padding:8px 14px;border:1px solid var(--green);background:rgba(0,230,118,0.08);color:var(--green);cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+.btn-add:hover{background:var(--green);color:var(--bg);}
+.btn-del{font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:2px;padding:8px 14px;border:1px solid var(--red);background:rgba(255,61,61,0.06);color:var(--red);cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+.btn-del:hover{background:var(--red);color:#fff;}
+.legend{display:flex;gap:14px;font-family:var(--mono);font-size:10px;color:var(--text3);}
+.tbl-wrap{overflow-x:hidden;border:1px solid var(--border);}
+@media(max-width:900px){.tbl-wrap{overflow-x:auto;}}
+table{border-collapse:collapse;width:100%;table-layout:auto;}
+thead tr.header-row th{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:0;border:1px solid var(--border2);white-space:nowrap;}
+.th-inner{padding:7px 6px;display:flex;flex-direction:column;gap:2px;}
+.th-name{color:var(--text2);}.th-desc{color:var(--text3);font-size:8px;}
+.gh{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;text-align:center;padding:5px 4px;border:1px solid var(--border2);}
+.gh.arr{color:var(--accent);background:rgba(0,194,255,0.08);}.gh.dep{color:var(--green);background:rgba(0,230,118,0.06);}.gh.ops{color:var(--yellow);background:rgba(255,214,0,0.06);}.gh.spc{color:var(--purple);background:rgba(167,139,250,0.06);}.gh.id{color:var(--text3);background:var(--bg2);}
+tbody tr{transition:background 0.12s;}
+tbody tr:hover td{background:rgba(0,194,255,0.03);}
+tbody tr.selected td{background:rgba(0,194,255,0.07)!important;}
+tbody tr.swapped td{animation:swapflash 0.7s ease;}
+@keyframes swapflash{0%{background:rgba(255,214,0,0.2)}100%{background:transparent}}
+td{border:1px solid var(--border);padding:0;vertical-align:middle;white-space:nowrap;}
+.cell{font-family:var(--mono);font-size:clamp(10px,1.1vw,12px);padding:6px 7px;min-width:36px;cursor:text;outline:none;transition:background 0.15s;display:block;width:100%;color:var(--text);background:transparent;border:none;}
+.cell:focus{background:rgba(0,194,255,0.08);color:#fff;outline:2px solid var(--accent);outline-offset:-2px;}
+.cell-fnum{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:1px;}
+.cell-dep-voo{color:var(--green);font-weight:700;}.cell-reg{color:var(--purple);font-weight:600;}
+.cell-iata{color:var(--text2);text-transform:uppercase;}.cell-time{color:var(--text);letter-spacing:1px;}
+.cell-pax{color:var(--text2);text-align:right;}.cell-trip{color:var(--orange);}.cell-orange-name{color:var(--orange);font-weight:600;}
+td.td-box .cell{color:var(--yellow);font-weight:700;font-size:14px;text-align:center;letter-spacing:2px;}
+td.td-box{background:rgba(255,214,0,0.04);}
+td.td-box .cell:focus{background:rgba(255,214,0,0.1);outline-color:var(--yellow);}
+td.td-box.remota .cell{color:var(--orange);}td.td-box.remota{background:rgba(255,107,0,0.05);}
+td.td-reg .cell:focus{background:rgba(167,139,250,0.08);outline-color:var(--purple);}
+td.td-status{min-width:110px;}
+select.cell-sel{font-family:var(--mono);font-size:11px;background:transparent;border:none;outline:none;cursor:pointer;padding:7px 6px;width:100%;appearance:none;}
+select.cell-sel option{background:var(--bg2);color:var(--text);}
+.s-ag{color:var(--text3);}.s-op{color:var(--yellow);}.s-co{color:var(--green);}.s-at{color:var(--red);}
+.status-cell{display:flex;flex-direction:column;}
+.status-time{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:1px;text-align:center;padding:0 6px 4px;opacity:0.7;}
+.rn{font-family:var(--mono);font-size:10px;color:var(--text3);text-align:center;padding:0 6px;background:var(--bg2);border-right:1px solid var(--border2);user-select:none;cursor:pointer;min-width:28px;}
+.rn:hover{color:var(--red);}
+td.td-spc{min-width:110px;padding:4px 6px;}
+.spc-icons{display:flex;flex-wrap:wrap;gap:4px;align-items:center;}
+.spc-icon{position:relative;cursor:default;font-size:16px;line-height:1;}
+.spc-icon .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--border2);font-family:var(--mono);font-size:10px;color:var(--text);padding:6px 10px;white-space:nowrap;z-index:100;box-shadow:0 4px 16px rgba(0,0,0,0.5);pointer-events:none;}
+.spc-icon:hover .tip{display:block;}
+.occ-banner{display:flex;flex-direction:column;gap:6px;padding:10px 14px;border:1px solid rgba(255,214,0,0.35);background:rgba(255,214,0,0.05);font-family:var(--mono);font-size:11px;animation:sli 0.3s ease;min-width:160px;max-width:220px;position:relative;}
+.occ-banner-type{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--yellow);text-transform:uppercase;}
+.occ-banner-voo{font-size:12px;color:var(--text);font-weight:700;}
+.occ-banner-time{font-size:10px;color:var(--text3);}
+.occ-banner-close{position:absolute;top:6px;right:6px;background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:12px;line-height:1;}
+.occ-banner-close:hover{color:var(--text);}
+.occ-banner-bar{height:2px;background:var(--yellow);transform-origin:left;animation:bannerCountdown 15s linear forwards;}
+@keyframes bannerCountdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.panel{background:var(--panel);border:1px solid var(--border);padding:20px;position:relative;overflow:hidden;}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent);}
+.panel.gp::before{background:linear-gradient(90deg,var(--green),transparent);}
+.panel.op::before{background:linear-gradient(90deg,var(--orange),transparent);}
+.panel.yp::before{background:linear-gradient(90deg,var(--yellow),transparent);}
+.panel.pp::before{background:linear-gradient(90deg,var(--purple),transparent);}
+.panel.rp::before{background:linear-gradient(90deg,var(--red),transparent);}
+.panel.bp::before{background:linear-gradient(90deg,#74b9ff,transparent);}
+.ptitle{font-family:var(--head);font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--text2);margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+.ptitle::after{content:'';flex:1;height:1px;background:var(--border);}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);animation:pulse 2s infinite;}
+.dot.o{background:var(--orange);box-shadow:0 0 6px var(--orange);}.dot.g{background:var(--green);box-shadow:0 0 6px var(--green);}.dot.y{background:var(--yellow);box-shadow:0 0 6px var(--yellow);}.dot.p{background:var(--purple);box-shadow:0 0 6px var(--purple);}.dot.r{background:var(--red);box-shadow:0 0 6px var(--red);}.dot.b{background:#74b9ff;box-shadow:0 0 6px #74b9ff;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.sh{font-family:var(--head);font-size:18px;font-weight:600;letter-spacing:2px;color:var(--text);margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+.grid-2{display:grid;grid-template-columns:1fr 420px;gap:20px;}
+.grid-2-eq{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.mb-16{margin-bottom:16px;}.mb-20{margin-bottom:20px;}
+.form-group{margin-bottom:14px;}
+.fl{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;display:block;margin-bottom:6px;}
+.fs,.fi{width:100%;background:var(--bg2);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:13px;padding:10px 12px;outline:none;transition:border-color 0.2s;appearance:none;}
+.fs:focus,.fi:focus{border-color:var(--accent);}
+.fs option{background:var(--bg2);}
+.btn{width:100%;padding:12px;font-family:var(--head);font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;border:none;cursor:pointer;transition:all 0.2s;}
+.btn-a{background:var(--accent);color:var(--bg);}.btn-a:hover{background:#33cfff;box-shadow:0 0 20px rgba(0,194,255,0.4);}
+.btn-g{background:var(--green);color:var(--bg);}.btn-g:hover{background:#33ff96;box-shadow:0 0 20px rgba(0,230,118,0.4);}
+.btn-o{background:var(--orange);color:#fff;}.btn-o:hover{background:#ff8533;}
+.btn-r{background:var(--red);color:#fff;}.btn-r:hover{background:#ff6666;}
+.btn-p{background:var(--purple);color:var(--bg);}.btn-p:hover{background:#c4b5fd;}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text2);cursor:pointer;font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:2px;padding:10px 14px;text-transform:uppercase;transition:all 0.2s;width:100%;}
+.btn-outline:hover{border-color:var(--yellow);color:var(--yellow);}
+.btn:active{transform:scale(0.98);}
+.warn-box{font-family:var(--mono);font-size:11px;color:var(--yellow);padding:8px 10px;border:1px solid rgba(255,214,0,0.3);background:rgba(255,214,0,0.05);margin-bottom:12px;display:none;}
+.di{background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--yellow);padding:14px;margin-bottom:10px;animation:sli 0.3s ease;}
+.di.ar{border-left-color:var(--green);opacity:0.75;}
+@keyframes sli{from{transform:translateX(-10px);opacity:0}to{transform:translateX(0);opacity:1}}
+.dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.dfn{font-family:var(--mono);font-weight:700;font-size:16px;color:var(--yellow);}
+.di.ar .dfn{color:var(--green);}
+.dd{font-size:12px;color:var(--text2);margin-bottom:6px;display:flex;gap:14px;flex-wrap:wrap;}
+.el{font-family:var(--mono);font-size:11px;color:var(--yellow);letter-spacing:1px;}
+.el.late{color:var(--red);animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.5}}
+.confirmed-by{font-family:var(--mono);font-size:10px;color:var(--green);margin-top:4px;letter-spacing:1px;}
+.btn-ch{margin-top:10px;padding:9px 14px;font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;border:1px solid var(--green);background:rgba(0,230,118,0.1);color:var(--green);cursor:pointer;transition:all 0.2s;width:100%;}
+.btn-ch:hover{background:var(--green);color:var(--bg);}
+.fss{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;text-align:center;gap:16px;}
+.fss h2{font-family:var(--head);font-size:26px;letter-spacing:3px;color:var(--text2);}
+.fss p{font-family:var(--mono);font-size:12px;color:var(--text3);letter-spacing:1px;}
+.fss .fs{max-width:440px;}.fss .btn{max-width:440px;}
+.abanner{background:rgba(0,194,255,0.06);border:1px solid rgba(0,194,255,0.2);padding:12px 18px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;}
+.abanner.ob{background:rgba(255,107,0,0.06);border-color:rgba(255,107,0,0.2);}
+.ab-info{display:flex;align-items:center;gap:20px;}
+.ab-num{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent);}
+.abanner.ob .ab-num{color:var(--orange);}
+.ab-det{font-size:13px;color:var(--text2);font-family:var(--mono);}
+.btn-chg{font-family:var(--head);font-size:10px;letter-spacing:2px;padding:7px 12px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+.btn-chg:hover{border-color:var(--text2);color:var(--text2);}
+.alert{border:1px solid;border-left:3px solid;padding:10px 14px;font-size:12px;font-family:var(--mono);margin-bottom:14px;display:none;}
+.alert.show{display:block;animation:fi2 0.3s ease;}
+@keyframes fi2{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.toast{position:fixed;top:66px;right:20px;background:var(--panel);border:1px solid var(--accent);border-left:3px solid var(--accent);padding:12px 16px;font-family:var(--mono);font-size:11px;color:var(--text);z-index:999;max-width:300px;transform:translateX(360px);transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);box-shadow:0 8px 32px rgba(0,0,0,0.5);}
+.toast.show{transform:translateX(0);}
+.toast-t{font-family:var(--head);font-weight:700;letter-spacing:2px;color:var(--accent);font-size:10px;text-transform:uppercase;margin-bottom:5px;}
+.toast.yt{border-color:var(--yellow);border-left-color:var(--yellow);}.toast.yt .toast-t{color:var(--yellow);}
+.toast.gt{border-color:var(--green);border-left-color:var(--green);}.toast.gt .toast-t{color:var(--green);}
+.toast.ot{border-color:var(--orange);border-left-color:var(--orange);}.toast.ot .toast-t{color:var(--orange);}
+.toast.rt{border-color:var(--red);border-left-color:var(--red);}.toast.rt .toast-t{color:var(--red);}
+.toast.pt{border-color:var(--purple);border-left-color:var(--purple);}.toast.pt .toast-t{color:var(--purple);}
+.swap-hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--yellow);font-family:var(--mono);font-size:11px;color:var(--yellow);padding:10px 20px;z-index:500;box-shadow:0 4px 20px rgba(0,0,0,0.5);display:none;}
+.swap-hint.show{display:block;}
+#bxp{background:rgba(0,194,255,0.08);border:1px solid rgba(0,194,255,0.3);padding:12px;font-family:var(--mono);font-size:22px;font-weight:700;color:var(--accent);text-align:center;letter-spacing:4px;}
+.af-card{background:var(--bg2);border:1px solid rgba(255,61,61,0.3);border-left:3px solid var(--red);padding:12px;margin-bottom:10px;}
+.af-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.af-pax{font-family:var(--mono);font-weight:700;font-size:13px;color:var(--red);}
+.af-detail{font-size:11px;color:var(--text2);font-family:var(--mono);display:flex;gap:12px;flex-wrap:wrap;}
+.af-pending{border-color:rgba(255,61,61,0.5);background:rgba(255,61,61,0.05);cursor:pointer;transition:border-color 0.2s;}
+.af-pending:hover{border-color:var(--red);}
+.af-delivered{border-left-color:var(--green);opacity:0.7;}
+.af-received{border-left-color:var(--green);}
+.wcbd-card{background:var(--bg2);border:1px solid rgba(116,185,255,0.3);border-left:3px solid #74b9ff;padding:12px;margin-bottom:10px;}
+.wcbd-pax{font-family:var(--mono);font-weight:700;font-size:13px;color:#74b9ff;}
+/* AF receipt */
+.af-receipt-section{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,107,0,0.2);}
+.af-receipt-row{display:flex;align-items:flex-end;gap:10px;}
+.time-field{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.time-field .fl{margin-bottom:0;font-size:9px;}
+.time-input-box{font-family:var(--mono);font-size:20px;font-weight:700;width:54px;text-align:center;padding:8px 4px;border:1px solid var(--border2);background:var(--bg);color:var(--text3);outline:none;cursor:pointer;transition:all 0.2s;-moz-appearance:textfield;}
+.time-input-box::-webkit-inner-spin-button,.time-input-box::-webkit-outer-spin-button{-webkit-appearance:none;}
+.time-input-box.set{color:var(--orange);border-color:rgba(255,107,0,0.5);}
+.time-sep{font-family:var(--mono);font-size:22px;color:var(--text3);padding-bottom:6px;}
+.btn-recv{flex:1;padding:9px 12px;font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;border:1px solid var(--green);background:rgba(0,230,118,0.08);color:var(--green);cursor:pointer;transition:all 0.2s;}
+.btn-recv:hover:not(:disabled){background:var(--green);color:var(--bg);}
+.btn-recv:disabled{opacity:0.3;cursor:default;}
+.recv-ok{font-family:var(--mono);font-size:10px;color:var(--green);margin-top:8px;letter-spacing:1px;}
+/* OC multi-flight */
+.oc-flights-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(255,107,0,0.04);border:1px solid rgba(255,107,0,0.15);padding:12px 16px;margin-bottom:16px;}
+.oc-flight-chip{font-family:var(--mono);font-size:12px;font-weight:700;padding:6px 14px;border:1px solid var(--border2);background:var(--bg2);color:var(--text2);cursor:pointer;transition:all 0.2s;letter-spacing:1px;}
+.oc-flight-chip.active{border-color:var(--orange);color:var(--orange);background:rgba(255,107,0,0.1);}
+.oc-flight-chip:hover:not(.active){border-color:var(--text2);color:var(--text);}
+.assume-inline{display:flex;align-items:center;gap:6px;margin-left:auto;}
+.btn-assume{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:2px;padding:7px 12px;border:1px solid var(--orange);background:rgba(255,107,0,0.08);color:var(--orange);cursor:pointer;transition:all 0.2s;text-transform:uppercase;white-space:nowrap;}
+.btn-assume:hover{background:var(--orange);color:#fff;}
+.fs-sm{background:var(--bg2);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:11px;padding:7px 10px;outline:none;appearance:none;max-width:200px;}
+.fs-sm option{background:var(--bg2);}
+/* Service buttons */
+.svc-btns{display:flex;flex-direction:column;gap:4px;}
+.svc-block{display:flex;flex-direction:column;}
+.svc-btn{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border:1px solid var(--border2);background:var(--bg2);font-family:var(--head);font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;color:var(--text2);width:100%;}
+.svc-btn:hover{border-color:var(--yellow);color:var(--yellow);}
+.svc-btn.has-req{border-color:rgba(255,214,0,0.35);color:var(--yellow);}
+.svc-icon{font-size:22px;line-height:1;}
+.svc-count{font-family:var(--mono);font-size:10px;background:rgba(255,214,0,0.15);border:1px solid rgba(255,214,0,0.3);color:var(--yellow);padding:2px 7px;letter-spacing:1px;}
+.svc-history{display:flex;gap:5px;flex-wrap:wrap;padding:5px 16px 8px;border:1px solid rgba(255,214,0,0.15);border-top:none;background:rgba(255,214,0,0.03);}
+.svc-history span{font-family:var(--mono);font-size:9px;color:var(--text3);background:rgba(255,214,0,0.07);padding:2px 7px;letter-spacing:1px;}
+/* AF pending highlight */
+.af-voo-num{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--accent);letter-spacing:2px;}
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:700;display:flex;align-items:center;justify-content:center;animation:fi2 0.2s ease;}
+.modal-box{background:var(--panel);border:1px solid var(--border2);border-top:2px solid var(--red);padding:24px;max-width:420px;width:90%;position:relative;}
+.modal-title{font-family:var(--head);font-size:15px;font-weight:700;letter-spacing:3px;color:var(--red);margin-bottom:14px;text-transform:uppercase;}
+.modal-detail{font-family:var(--mono);font-size:12px;color:var(--text2);margin-bottom:20px;line-height:1.8;background:var(--bg2);padding:12px;border:1px solid var(--border);}
+.modal-close{position:absolute;top:12px;right:12px;background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:18px;line-height:1;}
+.modal-close:hover{color:var(--text);}
+/* Aux items */
+.aux-item{background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--purple);padding:12px;margin-bottom:8px;}
+.aux-item-head{display:flex;justify-content:space-between;margin-bottom:4px;}
+.aux-type{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:2px;color:var(--purple);}
+.aux-flight{font-family:var(--mono);font-size:12px;color:var(--accent);}
+.aux-detail{font-size:11px;color:var(--text2);font-family:var(--mono);}
+.aux-pending{font-family:var(--mono);font-size:10px;color:var(--yellow);margin-top:4px;}
+.btn-af-sol{padding:10px 16px;font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;border:1px solid var(--red);background:rgba(255,61,61,0.1);color:var(--red);cursor:pointer;transition:all 0.2s;width:100%;margin-top:10px;}
+.btn-af-sol:hover{background:var(--red);color:#fff;}
+.btn-af-sol:disabled{opacity:0.35;cursor:default;}
+.empty{color:var(--text3);font-size:13px;font-family:var(--mono);text-align:center;padding:36px;}
+::-webkit-scrollbar{height:4px;width:4px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--border2);}
+/* M2 - Tipo TL/TX */
+.tri-tipo-bar{display:flex;gap:0;margin-bottom:24px;max-width:380px;}
+.tri-tipo-btn{flex:1;padding:12px 16px;border:1px solid var(--border2);background:var(--bg2);font-family:var(--head);font-size:15px;font-weight:700;letter-spacing:3px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;color:var(--text3);display:flex;flex-direction:column;align-items:center;gap:4px;}
+.tri-tipo-btn:first-child{border-right:none;}
+.tri-tipo-btn.active{border-color:var(--green);color:var(--green);background:rgba(0,230,118,0.08);}
+.tri-sub{font-size:9px;letter-spacing:1.5px;font-family:var(--mono);color:var(--text3);font-weight:400;text-transform:uppercase;}
+.tri-tipo-btn.active .tri-sub{color:rgba(0,230,118,0.7);}
+.btn-despachar{padding:14px 40px;font-family:var(--head);font-size:15px;font-weight:700;letter-spacing:4px;text-transform:uppercase;border:1px solid var(--green);background:rgba(0,230,118,0.08);color:var(--green);cursor:pointer;transition:all 0.2s;display:block;width:100%;max-width:380px;margin-bottom:24px;}
+.btn-despachar:hover{background:var(--green);color:var(--bg);box-shadow:0 0 30px rgba(0,230,118,0.25);}
+/* M2 - Modal de despacho */
+.dispatch-modal-box{background:var(--panel);border:1px solid var(--border2);border-top:2px solid var(--green);max-width:960px;width:96%;max-height:88vh;display:flex;flex-direction:column;position:relative;}
+.dispatch-modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--border);}
+.dispatch-modal-title{font-family:var(--head);font-size:15px;font-weight:700;letter-spacing:3px;color:var(--green);text-transform:uppercase;}
+.dispatch-modal-body{flex:1;overflow-y:auto;padding:20px 24px;}
+.dispatch-modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:12px;}
+.dispatch-cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;}
+.dcard{background:var(--bg2);border:1px solid var(--border2);border-top:2px solid var(--accent);padding:16px;transition:all 0.2s;position:relative;}
+.dcard.dcard-ok{border-top-color:var(--green);border-color:rgba(0,230,118,0.3);}
+.dcard.encerrado{opacity:0.5;}
+.dcard-fnum{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent);letter-spacing:2px;margin-bottom:2px;}
+.dcard.dcard-ok .dcard-fnum{color:var(--green);}
+.dcard-route{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:1px;}
+.dcard-box{font-family:var(--mono);font-size:12px;color:var(--yellow);margin-top:4px;font-weight:700;letter-spacing:2px;}
+.dcard-rmt{position:absolute;top:10px;right:10px;font-family:var(--mono);font-size:8px;color:var(--orange);border:1px solid rgba(255,107,0,0.4);padding:2px 5px;letter-spacing:1px;}
+.dcard-inputs{display:flex;flex-direction:column;gap:5px;margin:10px 0;}
+.dcard-input{background:var(--bg);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 10px;outline:none;width:100%;transition:border-color 0.2s;text-transform:uppercase;}
+.dcard-input:focus{border-color:var(--accent);}
+.dcard-input:not(:placeholder-shown){border-color:rgba(0,194,255,0.35);color:var(--accent);}
+.dcard-actions{display:flex;gap:6px;margin-top:10px;}
+.dcard-btn-ok{flex:1;padding:7px 4px;font-family:var(--head);font-size:9px;font-weight:700;letter-spacing:1.5px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+.dcard-btn-ok:hover,.dcard.dcard-ok .dcard-btn-ok{border-color:var(--green);color:var(--green);background:rgba(0,230,118,0.06);}
+.dcard-btn-enc{flex:1;padding:7px 4px;font-family:var(--head);font-size:9px;font-weight:700;letter-spacing:1px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+.dcard-btn-enc:hover{border-color:var(--yellow);color:var(--yellow);}
+.dcard-btn-enc.enc-on{border-color:rgba(255,214,0,0.4);color:var(--yellow);background:rgba(255,214,0,0.04);}
+.btn-enviar-all{padding:12px 40px;font-family:var(--head);font-size:13px;font-weight:700;letter-spacing:3px;border:none;background:var(--green);color:var(--bg);cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+.btn-enviar-all:hover{background:#33ff96;box-shadow:0 0 20px rgba(0,230,118,0.35);}
+.btn-fechar-modal{padding:12px 24px;font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:2px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+.btn-fechar-modal:hover{border-color:var(--text2);color:var(--text2);}
+/* M5 - Turno selector */
+.turno-bar{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;}
+.turno-btn{flex:1;min-width:110px;padding:10px 8px;border:1px solid var(--border2);background:var(--bg2);font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;color:var(--text3);display:flex;flex-direction:column;align-items:center;gap:3px;}
+.turno-hrs{font-family:var(--mono);font-size:9px;letter-spacing:1px;font-weight:400;color:var(--text3);}
+.turno-btn.active{border-color:var(--purple);color:var(--purple);background:rgba(167,139,250,0.08);}
+.turno-btn.active .turno-hrs{color:rgba(167,139,250,0.7);}
+/* M5 - Count badges */
+.turno-counts{display:flex;gap:12px;padding:8px 0;}
+.count-block{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 12px;border:1px solid var(--border);background:var(--bg2);}
+.count-num{font-family:var(--mono);font-size:44px;font-weight:700;line-height:1;}
+.count-num.cn-r{color:var(--red);}
+.count-num.cn-b{color:#74b9ff;}
+.count-lbl{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--text3);display:flex;align-items:center;gap:6px;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div><div class="logo">OPS<span>AIR</span></div><div class="logo-sub">GOL · SBBR · BRASÍLIA</div></div>
+  <div class="sector-tabs">
+    <div class="tab-group">
+      <button class="sector-tab active" data-view="occ" onclick="setView('occ',this)">OCC</button>
+      <button class="newtab-btn" onclick="openNewTab('occ')" title="Abrir em nova aba">↗</button>
+    </div>
+    <div class="tab-group">
+      <button class="sector-tab ttri" data-view="triagem" onclick="setView('triagem',this)">Triagem</button>
+      <button class="newtab-btn" onclick="openNewTab('triagem')" title="Abrir em nova aba">↗</button>
+    </div>
+    <div class="tab-group">
+      <button class="sector-tab" data-view="lider" onclick="setView('lider',this)">Líder de Voo</button>
+      <button class="newtab-btn" onclick="openNewTab('lider')" title="Abrir em nova aba">↗</button>
+    </div>
+    <div class="tab-group">
+      <button class="sector-tab toc" data-view="oc" onclick="setView('oc',this)">OrangeCap</button>
+      <button class="newtab-btn" onclick="openNewTab('oc')" title="Abrir em nova aba">↗</button>
+    </div>
+    <div class="tab-group">
+      <button class="sector-tab taux" data-view="aux" onclick="setView('aux',this)">Aux. Rampa</button>
+      <button class="newtab-btn" onclick="openNewTab('aux')" title="Abrir em nova aba">↗</button>
+    </div>
+  </div>
+  <div class="clock" id="clock">--:--:--</div>
+</div>
+<div class="toast" id="toast"><div class="toast-t" id="tt"></div><div id="tm"></div></div>
+<div class="swap-hint" id="swap-hint"></div>
+
+<!-- OCC -->
+<div class="view active" id="view-occ">
+  <div class="statsbar">
+    <div class="stat"><div class="sv" id="st-total">0</div><div class="sl">Voos</div></div>
+    <div class="stat"><div class="sv" style="color:var(--yellow)" id="st-op">0</div><div class="sl">Em Operação</div></div>
+    <div class="stat"><div class="sv" style="color:var(--green)" id="st-co">0</div><div class="sl">Concluídos</div></div>
+    <div class="stat"><div class="sv" style="color:var(--red)" id="st-at">0</div><div class="sl">Atrasados</div></div>
+    <div class="stat"><div class="sv" style="color:var(--accent)" id="st-box">0</div><div class="sl">BOXes Ocupados</div></div>
+  </div>
+  <div class="occ-banners" id="occ-banners"></div>
+  <div class="wrap">
+    <div class="toolbar">
+      <div class="toolbar-left"><div class="tlabel">Malha Operacional</div><span class="tag">EDIÇÃO DIRETA</span><span class="tag y">SWAP AUTO</span></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div class="legend"><span><span style="color:var(--yellow)">■</span> BOX swap</span><span><span style="color:var(--purple)">■</span> REG swap</span><span><img class="gi" style="width:13px;height:13px;vertical-align:middle;"> AF &nbsp;♿ WCBD</span></div>
+        <label class="btn-add" style="cursor:pointer;" title="Importar malha do Excel">
+          ↑ EXCEL
+          <input type="file" accept=".xlsx,.xls" style="display:none;" onchange="importExcel(event)">
+        </label>
+        <button class="btn-add" onclick="addRow()">+ VOO</button>
+        <button class="btn-del" onclick="delSelected()">✕ REMOVER</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table id="grid">
+        <thead>
+          <tr>
+            <th rowspan="2" style="background:var(--bg2);border:1px solid var(--border2);width:28px;"></th>
+            <th colspan="3" class="gh arr">CHEGADA</th>
+            <th colspan="4" class="gh dep">SAÍDA</th>
+            <th colspan="5" class="gh ops">OPERAÇÃO</th>
+            <th rowspan="2" class="gh spc">SERVIÇOS</th>
+            <th rowspan="2" class="gh id">STATUS</th>
+          </tr>
+          <tr class="header-row">
+            <th><div class="th-inner"><span class="th-name">VOO</span><span class="th-desc">chegada</span></div></th>
+            <th><div class="th-inner"><span class="th-name">ARR</span><span class="th-desc">origem</span></div></th>
+            <th><div class="th-inner"><span class="th-name">STA</span><span class="th-desc">hr chegada</span></div></th>
+            <th><div class="th-inner"><span class="th-name">VOO</span><span class="th-desc">saída</span></div></th>
+            <th><div class="th-inner"><span class="th-name">REG</span><span class="th-desc">prefixo</span></div></th>
+            <th><div class="th-inner"><span class="th-name">TO</span><span class="th-desc">destino</span></div></th>
+            <th><div class="th-inner"><span class="th-name">STD</span><span class="th-desc">hr saída</span></div></th>
+            <th><div class="th-inner"><span class="th-name">BOX</span><span class="th-desc">posição</span></div></th>
+            <th><div class="th-inner"><span class="th-name">PAX</span><span class="th-desc">local</span></div></th>
+            <th><div class="th-inner"><span class="th-name">TRIP</span><span class="th-desc">origem trip</span></div></th>
+            <th><div class="th-inner"><span class="th-name">ORANGE</span><span class="th-desc">OrangeCap</span></div></th>
+            <th><div class="th-inner"><span class="th-name">PORÃO</span><span class="th-desc">fechamento</span></div></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TRIAGEM -->
+<div class="view" id="view-triagem">
+  <div class="wrap">
+    <div class="sh">Triagem <span id="tri-tipo-label" class="tag g">TL — LOCAL</span></div>
+    <div class="tri-tipo-bar">
+      <button class="tri-tipo-btn active" id="tri-tl-btn" onclick="setTriagemTipo('TL')">TL<span class="tri-sub">Triagem Local</span></button>
+      <button class="tri-tipo-btn" id="tri-tx-btn" onclick="setTriagemTipo('TX')">TX<span class="tri-sub">Triagem Conexão</span></button>
+    </div>
+    <button class="btn-despachar" onclick="openDispatchModal()">✈ DESPACHAR</button>
+    <div class="panel yp">
+      <div class="ptitle"><div class="dot y"></div>Despachos do Turno</div>
+      <div id="tri-disp"><div class="empty">Nenhum despacho registrado</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- LÍDER -->
+<div class="view" id="view-lider">
+  <div class="wrap">
+    <div class="sh">Líder de Voo <span class="tag">MONITORAMENTO</span></div>
+    <div id="lider-ss" class="fss">
+      <h2>SELECIONE SEU VOO</h2><p>Escolha o voo que você está operando hoje</p>
+      <select class="fs" id="lider-fsel"><option value="">Selecionar voo...</option></select>
+      <button class="btn btn-a" onclick="confirmLider()">CONFIRMAR</button>
+    </div>
+    <div id="lider-dash" style="display:none;">
+      <div class="abanner"><div class="ab-info"><div class="ab-num" id="lider-bn">--</div><div class="ab-det" id="lider-bd">--</div></div><button class="btn-chg" onclick="changeLider()">TROCAR VOO</button></div>
+      <div class="panel"><div class="ptitle"><div class="dot y"></div>Carretas em Trânsito — confirme a chegada</div><div id="lider-disp"><div class="empty">Aguardando despachos...</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ORANGECAP -->
+<div class="view" id="view-oc">
+  <div class="wrap">
+    <div class="sh">OrangeCap <span class="tag o">OPERAÇÃO NO BOX</span></div>
+    <div id="oc-ss" class="fss">
+      <h2>ASSUMIR VOO</h2>
+      <p>Selecione o voo que você está cobrindo no BOX</p>
+      <select class="fs" id="oc-fsel"><option value="">Selecionar voo...</option></select>
+      <button class="btn btn-o" onclick="confirmOC()">ASSUMIR VOO</button>
+    </div>
+    <div id="oc-dash" style="display:none;">
+      <!-- Multi-flight bar -->
+      <div class="oc-flights-bar">
+        <div id="oc-flight-chips" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+        <div class="assume-inline">
+          <select class="fs-sm" id="oc-more-fsel"><option value="">Assumir outro voo...</option></select>
+          <button class="btn-assume" onclick="assumeMoreFlight()">+ ASSUMIR</button>
+        </div>
+      </div>
+      <!-- Active flight banner -->
+      <div class="abanner ob" style="margin-bottom:16px;">
+        <div class="ab-info"><div class="ab-num" id="oc-bn">--</div><div class="ab-det" id="oc-bd">--</div></div>
+        <button class="btn-chg" onclick="abandonarVoo()">ABANDONAR VOO</button>
+      </div>
+      <div class="grid-2-eq mb-20">
+        <div class="panel op"><div class="ptitle"><div class="dot o"></div>Carretas em Trânsito</div><div id="oc-pend"><div class="empty">Nenhuma carreta em trânsito</div></div></div>
+        <div class="panel gp"><div class="ptitle"><div class="dot g"></div>Chegadas Confirmadas</div><div id="oc-arr"><div class="empty">Nenhuma chegada registrada</div></div></div>
+      </div>
+      <div class="grid-2-eq mb-20">
+        <div class="panel rp">
+          <div class="ptitle"><div class="dot r"></div><img class="gi" style="width:16px;height:16px;vertical-align:middle;margin-right:6px;"> Armas de Fogo</div>
+          <div id="oc-af-list"><div class="empty">Nenhuma AF registrada</div></div>
+          <button class="btn-af-sol" id="btn-af-sol" onclick="solicitarEntregaAF()" disabled>🔫 SOLICITAR ENTREGA DE TODAS AS AFs (0)</button>
+        </div>
+        <div class="panel bp"><div class="ptitle"><div class="dot b"></div>♿ WCBD — Informativo</div><div id="oc-wcbd-list"><div class="empty">Nenhum WCBD registrado</div></div></div>
+      </div>
+      <div class="panel yp"><div class="ptitle"><div class="dot y"></div>Solicitações de Serviço</div><div class="form-group" style="margin-bottom:16px;max-width:280px;"><label class="fl">Operador</label><select class="fs" id="oc-operador"><option value="Base">Base</option><option value="Conexão">Conexão</option></select></div><div class="svc-btns" id="svc-btns"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- AUX RAMPA -->
+<div class="view" id="view-aux">
+  <div class="wrap">
+    <div class="sh">Auxiliar de Rampa <span class="tag p">ITENS ESPECIAIS</span></div>
+    <div class="turno-bar">
+      <button class="turno-btn" id="sh-madrugada" onclick="setShift('madrugada')">MADRUGADA<span class="turno-hrs">00 — 06</span></button>
+      <button class="turno-btn" id="sh-manha" onclick="setShift('manha')">MANHÃ<span class="turno-hrs">06 — 12</span></button>
+      <button class="turno-btn" id="sh-tarde" onclick="setShift('tarde')">TARDE<span class="turno-hrs">12 — 18</span></button>
+      <button class="turno-btn" id="sh-noite" onclick="setShift('noite')">NOITE<span class="turno-hrs">18 — 00</span></button>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div class="panel rp mb-16">
+          <div class="ptitle"><div class="dot r"></div><img class="gi" style="width:16px;height:16px;vertical-align:middle;margin-right:6px;"> Registrar Arma de Fogo (AF)</div>
+          <div id="af-alert" class="alert"></div>
+          <div class="form-group">
+            <label class="fl">Origem</label>
+            <select class="fs" id="af-origem" onchange="onAFOrigemChange()">
+              <option value="">Selecionar...</option>
+              <option value="Local">Local</option>
+              <option value="Conexão">Conexão</option>
+            </select>
+            <div id="af-cnx-group" style="display:none;margin-top:8px;">
+              <select class="fs" id="af-cnx-voo"><option value="">Selecionar voo de conexão...</option></select>
+            </div>
+          </div>
+          <div class="form-group"><label class="fl">Destino</label><select class="fs" id="af-voo"><option value="">Selecionar voo destino...</option></select></div>
+          <div class="form-group"><label class="fl">Nome do PAX</label><input class="fi" id="af-pax" type="text" placeholder="Nome completo do passageiro"></div>
+          <div class="form-group"><label class="fl">LOC (Localizador)</label><input class="fi" id="af-loc" type="text" placeholder="Ex: ABCD12"></div>
+          <button class="btn btn-r" onclick="registrarAF()"><img class="gi" style="width:18px;height:18px;vertical-align:middle;margin-right:8px;"> REGISTRAR AF</button>
+        </div>
+        <div class="panel bp" style="border-color:rgba(116,185,255,0.3);">
+          <div class="ptitle"><div class="dot b"></div>♿ Registrar WCBD</div>
+          <div id="wcbd-alert" class="alert"></div>
+          <div class="form-group"><label class="fl">Voo</label><select class="fs" id="wcbd-voo"><option value="">Selecionar voo...</option></select></div>
+          <div class="form-group"><label class="fl">Nome do PAX</label><input class="fi" id="wcbd-pax" type="text" placeholder="Nome completo do passageiro"></div>
+          <div class="form-group"><label class="fl">Origem</label><input class="fi" id="wcbd-origem" type="text" placeholder="Local ou voo de origem"></div>
+          <div class="form-group"><label class="fl">Destino</label><input class="fi" id="wcbd-destino" type="text" placeholder="Ex: GRU"></div>
+          <button class="btn btn-p" onclick="registrarWCBD()" style="background:#74b9ff;color:var(--bg);">♿ REGISTRAR WCBD</button>
+        </div>
+      </div>
+      <div>
+        <div class="panel pp mb-16">
+          <div class="ptitle"><div class="dot p"></div>Itens Registrados no Turno</div>
+          <div id="aux-list"><div class="empty">Nenhum item registrado</div></div>
+        </div>
+        <div class="panel rp">
+          <div class="ptitle"><div class="dot r"></div><img class="gi" style="width:16px;height:16px;vertical-align:middle;margin-right:6px;"> AFs — Aguardando Entrega</div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:10px;letter-spacing:1px;">Pendências de todos os turnos · clique para registrar entrega</div>
+          <div id="aux-af-pending"><div class="empty">Nenhuma solicitação de entrega pendente</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Despacho (Triagem) -->
+<div class="modal-overlay" id="dispatch-modal" style="display:none;" onclick="closeDispatchModal(event)">
+  <div class="dispatch-modal-box" onclick="event.stopPropagation()">
+    <div class="dispatch-modal-header">
+      <div class="dispatch-modal-title">Despacho de Carretas</div>
+      <button class="modal-close" onclick="document.getElementById('dispatch-modal').style.display='none'">✕</button>
+    </div>
+    <div class="dispatch-modal-body">
+      <div id="dispatch-flight-cards" class="dispatch-cards-grid"></div>
+    </div>
+    <div class="dispatch-modal-footer">
+      <button class="btn-fechar-modal" onclick="document.getElementById('dispatch-modal').style.display='none'">FECHAR</button>
+      <button class="btn-enviar-all" onclick="enviarTodosDespachos()">✈ ENVIAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal AF Entregue (Aux) -->
+<div class="modal-overlay" id="af-modal" style="display:none;" onclick="closeAFModal(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeAFModal()">✕</button>
+    <div class="modal-title"><img class="gi" style="width:18px;height:18px;vertical-align:middle;margin-right:8px;"> Registrar Entrega de AF</div>
+    <div class="modal-detail" id="af-modal-detail"></div>
+    <button class="btn btn-r" onclick="marcarAFEntregue()">✓ MARCAR COMO ENTREGUE</button>
+  </div>
+</div>
+
+<script src="Icones/svg/icons.js"></script>
+<script>
+if(typeof SVCICONS==='undefined'){window.SVCICONS={esteira:'',qtu:'',qta:'',gun:''};}
+
+// Helper: retorna <img> do ícone da arma ou fallback texto
+const gunImg=(sz=16)=>SVCICONS.gun
+  ?`<img src="${SVCICONS.gun}" style="width:${sz}px;height:${sz}px;vertical-align:middle;object-fit:contain;">`
+  :'AF';
+
+// Aplica ícone nos elementos estáticos do HTML após carregamento
+function applyStaticGunIcons(){
+  document.querySelectorAll('.gi').forEach(el=>{
+    if(SVCICONS.gun)el.src=SVCICONS.gun;
+  });
+}
+
+const REMOTAS=['09','10','11','12','47','48','49','50'];
+const isR=b=>REMOTAS.includes(String(b).padStart(2,'0'))||REMOTAS.includes(String(b));
+
+let rows=[
+  {id:1,voo_arr:'1463',arr:'GRU',sta:'05:40',voo_dep:'1464',reg:'PR-XME',to:'SSA',std:'06:05',box:'16',pax:'117',trip:'L2 // L4',orange:'INDILIANO',porao:'05:49',dep:'1464',status:'operacao',statusChangedAt:null},
+  {id:2,voo_arr:'1401',arr:'CGH',sta:'05:45',voo_dep:'1402',reg:'PR-GEA',to:'GIG',std:'06:10',box:'7', pax:'66', trip:'L2 // L3',orange:'DANIEL',   porao:'05:56',dep:'1402',status:'operacao',statusChangedAt:null},
+  {id:3,voo_arr:'1830',arr:'SDU',sta:'05:50',voo_dep:'1831',reg:'PR-GGQ',to:'VCP',std:'06:15',box:'13',pax:'100',trip:'L2 // L4',orange:'INDILIANO',porao:'05:57',dep:'1831',status:'operacao',statusChangedAt:null},
+  {id:4,voo_arr:'1763',arr:'MAB',sta:'05:30',voo_dep:'1800',reg:'PR-GEJ',to:'SDU',std:'07:00',box:'14',pax:'56', trip:'L2 // L3',orange:'DANIEL',   porao:'06:34',dep:'1800',status:'operacao',statusChangedAt:null},
+  {id:5,voo_arr:'1791',arr:'PMW',sta:'06:05',voo_dep:'1403',reg:'PR-XMM',to:'CGH',std:'07:15',box:'8', pax:'118',trip:'T2 // T4',orange:'JUANIE',   porao:'',     dep:'1403',status:'aguardando',statusChangedAt:null},
+  {id:6,voo_arr:'',   arr:'',  sta:'',     voo_dep:'1540',reg:'PR-YRF',to:'GRU',std:'08:00',box:'3', pax:'142',trip:'Local',   orange:'MARCOS',   porao:'',     dep:'1540',status:'aguardando',statusChangedAt:null},
+  {id:7,voo_arr:'1205',arr:'GYN',sta:'07:30',voo_dep:'1206',reg:'PR-GXD',to:'CGH',std:'08:30',box:'5', pax:'89', trip:'L2 // L3',orange:'INDILIANO',porao:'',     dep:'1206',status:'aguardando',statusChangedAt:null},
+  {id:8,voo_arr:'',   arr:'',  sta:'',     voo_dep:'1910',reg:'PR-YSA',to:'GIG',std:'09:15',box:'11',pax:'76', trip:'Local',   orange:'DANIEL',   porao:'',     dep:'1910',status:'aguardando',statusChangedAt:null},
+  {id:9,voo_arr:'2210',arr:'FOR',sta:'09:00',voo_dep:'2211',reg:'PR-YTB',to:'VCP',std:'10:00',box:'6', pax:'134',trip:'L3 // L5',orange:'JUANIE',   porao:'',     dep:'2211',status:'aguardando',statusChangedAt:null},
+  {id:10,voo_arr:'',  arr:'',  sta:'',     voo_dep:'1750',reg:'PR-GTZ',to:'BSB',std:'10:30',box:'2', pax:'95', trip:'Local',   orange:'MARCOS',   porao:'',     dep:'1750',status:'aguardando',statusChangedAt:null},
+];
+let nextId=9,selectedId=null;
+const dispatches=[];let dNextId=1,liderFid=null;
+const specialItems=[];let spNextId=1;
+const svcRequests=[];let svcNextId=1;
+
+// OC multi-flight (per-tab state)
+let ocFlights=[];
+let ocActiveFid=null;
+let afModalId=null;
+
+// M2 state
+let triagemTipo='TL';
+const flightDispatchStatus={};
+
+// M5 state
+let auxShift=(function(){const h=new Date().getHours();return h<6?'madrugada':h<12?'manha':h<18?'tarde':'noite';})();
+
+// BroadcastChannel for cross-tab sync
+const BC=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('opsair_bc'):null;
+
+function saveState(){
+  const s={
+    rows:rows.map(r=>({...r,statusChangedAt:r.statusChangedAt?r.statusChangedAt.toISOString():null})),
+    dispatches:dispatches.map(d=>({...d,sentAt:d.sentAt.toISOString(),arrivedAt:d.arrivedAt?d.arrivedAt.toISOString():null})),
+    specialItems:specialItems.map(i=>({...i,registeredAt:i.registeredAt.toISOString(),deliveryAt:i.deliveryAt?i.deliveryAt.toISOString():null,ocReceivedAt:i.ocReceivedAt?i.ocReceivedAt.toISOString():null,auxDeliveredAt:i.auxDeliveredAt?i.auxDeliveredAt.toISOString():null})),
+    svcRequests:svcRequests.map(s=>({...s,requestedAt:s.requestedAt.toISOString()})),
+    nextId,dNextId,spNextId,svcNextId
+  };
+  localStorage.setItem('opsair_state',JSON.stringify(s));
+  if(BC)BC.postMessage('update');
+}
+
+function loadState(){
+  const raw=localStorage.getItem('opsair_state');
+  if(!raw)return false;
+  try{
+    const s=JSON.parse(raw);
+    rows=s.rows.map(r=>({...r,statusChangedAt:r.statusChangedAt?new Date(r.statusChangedAt):null}));
+    dispatches.length=0;s.dispatches.forEach(d=>dispatches.push({...d,sentAt:new Date(d.sentAt),arrivedAt:d.arrivedAt?new Date(d.arrivedAt):null}));
+    specialItems.length=0;s.specialItems.forEach(i=>specialItems.push({...i,registeredAt:new Date(i.registeredAt),deliveryAt:i.deliveryAt?new Date(i.deliveryAt):null,ocReceivedAt:i.ocReceivedAt?new Date(i.ocReceivedAt):null,auxDeliveredAt:i.auxDeliveredAt?new Date(i.auxDeliveredAt):null}));
+    svcRequests.length=0;s.svcRequests.forEach(r=>svcRequests.push({...r,requestedAt:new Date(r.requestedAt),createdAt:r.createdAt||new Date(r.requestedAt).getTime()}));
+    nextId=s.nextId;dNextId=s.dNextId;spNextId=s.spNextId;svcNextId=s.svcNextId;
+    return true;
+  }catch(e){return false;}
+}
+
+if(BC)BC.onmessage=()=>{loadState();renderAll();};
+
+setInterval(()=>{document.getElementById('clock').textContent=new Date().toLocaleTimeString('pt-BR',{hour12:false});},1000);
+document.getElementById('clock').textContent=new Date().toLocaleTimeString('pt-BR',{hour12:false});
+
+function openNewTab(view){
+  const url=new URL(window.location.href);
+  url.searchParams.set('view',view);
+  window.open(url.toString(),'_blank');
+}
+
+function setView(n,btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.sector-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+n).classList.add('active');
+  if(btn)btn.classList.add('active');
+  else{const t=document.querySelector(`[data-view="${n}"]`);if(t)t.classList.add('active');}
+  populateAll();renderDispatches();renderOCContent();renderAuxLists();renderOCCBanners();
+}
+
+function renderAll(){
+  renderOCC();populateAll();renderDispatches();renderOCContent();renderAuxLists();renderOCCBanners();
+  if(ocActiveFid)renderOCFlightChips();
+}
+
+function renderStats(){
+  document.getElementById('st-total').textContent=rows.length;
+  document.getElementById('st-op').textContent=rows.filter(r=>r.status==='operacao').length;
+  document.getElementById('st-co').textContent=rows.filter(r=>r.status==='concluido').length;
+  document.getElementById('st-at').textContent=rows.filter(r=>r.status==='atrasado').length;
+  document.getElementById('st-box').textContent=[...new Set(rows.filter(r=>r.box).map(r=>r.box))].length;
+}
+function statusOpts(cur){return[['aguardando','AGUARDANDO'],['operacao','EM OPERAÇÃO'],['concluido','CONCLUÍDO'],['atrasado','ATRASADO']].map(([v,l])=>`<option value="${v}"${cur===v?' selected':''}>${l}</option>`).join('');}
+function statusColor(s){return{aguardando:'s-ag',operacao:'s-op',concluido:'s-co',atrasado:'s-at'}[s]||'s-ag';}
+
+function specialIconsForFlight(fid){
+  const items=specialItems.filter(i=>i.fid===fid);
+  const svcs=svcRequests.filter(r=>r.fid===fid);
+  const svcTypes=['ESTEIRA','QTU','QTA'];
+  const svcIcon={ESTEIRA:'esteira',QTU:'qtu',QTA:'qta'};
+  const hasAny=items.length||svcs.length;
+  if(!hasAny)return '<span style="color:var(--text3);font-size:11px;font-family:var(--mono);">—</span>';
+  let html='<div class="spc-icons">';
+  items.forEach(i=>{
+    if(i.type==='AF')html+=`<span class="spc-icon">${gunImg(14)}<span class="tip">AF · ${i.pax}<br>${i.origem} → ${i.destino}<br>LOC: ${i.loc}</span></span>`;
+    if(i.type==='WCBD')html+=`<span class="spc-icon">♿<span class="tip">WCBD · ${i.pax}<br>${i.origem} → ${i.destino}</span></span>`;
+  });
+  svcTypes.forEach(type=>{
+    const hist=svcs.filter(r=>r.type===type);
+    if(!hist.length)return;
+    const role=svcIcon[type];
+    const times=hist.map(r=>r.requestedAt.toLocaleTimeString('pt-BR',{hour12:false,hour:'2-digit',minute:'2-digit'})).join(' · ');
+    const imgHtml=SVCICONS[role]
+      ?`<img src="${SVCICONS[role]}" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;">`
+      :`<span>${type==='ESTEIRA'?'🛄':type==='QTU'?'🔧':'🚰'}</span>`;
+    html+=`<span class="spc-icon" style="display:flex;align-items:center;gap:2px;">${imgHtml}<sup style="font-family:var(--mono);font-size:8px;color:var(--yellow)">${hist.length}</sup><span class="tip">${type} × ${hist.length}<br>${times}</span></span>`;
+  });
+  html+='</div>';
+  return html;
+}
+
+function rowHtml(r){
+  const rmt=isR(r.box);const sc=statusColor(r.status);
+  const c=(val,cls,field,swap)=>{const h=swap?`onblur="onCellBlurSwap(this,'${swap}')"`:`onblur="onCellBlur(this)"`;return`<div class="cell ${cls}" contenteditable="true" data-field="${field}" data-id="${r.id}" ${h} onkeydown="onCellKey(event,this)">${val||''}</div>`;};
+  const stTime=r.statusChangedAt?`<div class="status-time">${r.statusChangedAt.toLocaleTimeString('pt-BR',{hour12:false,hour:'2-digit',minute:'2-digit'})}</div>`:'';
+  return`<tr data-id="${r.id}"><td class="rn" onclick="selectRow(${r.id})">${rows.indexOf(r)+1}</td>
+    <td>${c(r.voo_arr,'cell-fnum','voo_arr')}</td><td>${c(r.arr,'cell-iata','arr')}</td><td>${c(r.sta,'cell-time','sta')}</td>
+    <td>${c(r.voo_dep,'cell-dep-voo','voo_dep')}</td><td class="td-reg">${c(r.reg,'cell-reg','reg','reg')}</td><td>${c(r.to,'cell-iata','to')}</td><td>${c(r.std,'cell-time','std')}</td>
+    <td class="td-box${rmt?' remota':''}">${c(r.box,'cell-box','box','box')}</td><td>${c(r.pax,'cell-pax','pax')}</td><td>${c(r.trip,'cell-trip','trip')}</td>
+    <td>${c(r.orange,'cell-orange-name','orange')}</td><td>${c(r.porao,'cell-time','porao')}</td>
+    <td class="td-spc">${specialIconsForFlight(r.id)}</td>
+    <td class="td-status"><div class="status-cell"><select class="cell-sel ${sc}" data-id="${r.id}" onchange="onStatusChange(this)">${statusOpts(r.status)}</select>${stTime}</div></td></tr>`;
+}
+
+function renderOCC(){document.getElementById('tbody').innerHTML=rows.map(rowHtml).join('');renderStats();renderOCCBanners();if(selectedId){const tr=document.querySelector(`tr[data-id="${selectedId}"]`);if(tr)tr.classList.add('selected');}}
+
+function bannerHTML(s){
+  const elapsed=Date.now()-(s.createdAt||s.requestedAt.getTime());
+  const remaining=Math.max(0.1,15-elapsed/1000);
+  const roleMap={ESTEIRA:'esteira',QTU:'qtu',QTA:'qta'};
+  const svcImg=(role,sz)=>SVCICONS[role]?`<img src="${SVCICONS[role]}" style="width:${sz}px;height:${sz}px;object-fit:contain;vertical-align:middle;">`:'';
+  const opLabel=s.operador?` — ${s.operador}`:'';
+  return`<div class="occ-banner" id="banner-${s.id}">
+    <button class="occ-banner-close" onclick="removeBanner(${s.id})">✕</button>
+    <div style="display:flex;align-items:center;gap:8px;">
+      ${svcImg(roleMap[s.type],22)}
+      <div>
+        <div class="occ-banner-type">Solicitação ${s.type}${opLabel}</div>
+        <div class="occ-banner-voo">VOO ${s.fnum}</div>
+      </div>
+    </div>
+    <div class="occ-banner-time">${s.requestedAt.toLocaleTimeString('pt-BR',{hour12:false,hour:'2-digit',minute:'2-digit'})}</div>
+    <div class="occ-banner-bar" style="animation-duration:${remaining}s"></div>
+  </div>`;
+}
+function renderOCCBanners(){
+  const el=document.getElementById('occ-banners');if(!el)return;
+  el.innerHTML='';
+  svcRequests.forEach(s=>{
+    const elapsed=Date.now()-(s.createdAt||s.requestedAt.getTime());
+    if(elapsed<15000)el.insertAdjacentHTML('beforeend',bannerHTML(s));
+  });
+}
+function addSingleBanner(s){const el=document.getElementById('occ-banners');if(!el)return;el.insertAdjacentHTML('beforeend',bannerHTML(s));}
+function removeBanner(id){
+  const idx=svcRequests.findIndex(s=>s.id===id);if(idx>-1)svcRequests.splice(idx,1);
+  saveState();
+  const el=document.getElementById('banner-'+id);if(el)el.remove();
+}
+function scheduleAutoDismiss(id){setTimeout(()=>removeBanner(id),15000);}
+
+function selectRow(id){selectedId=(selectedId===id)?null:id;document.querySelectorAll('tbody tr').forEach(tr=>tr.classList.remove('selected'));if(selectedId){const tr=document.querySelector(`tr[data-id="${selectedId}"]`);if(tr)tr.classList.add('selected');}}
+function onCellBlur(el){const row=rows.find(r=>r.id===parseInt(el.dataset.id));if(row){row[el.dataset.field]=el.textContent.trim();renderStats();saveState();}}
+function onCellBlurSwap(el,type){
+  const id=parseInt(el.dataset.id);const newVal=el.textContent.trim().toUpperCase();const row=rows.find(r=>r.id===id);
+  if(!row||!newVal)return;const oldVal=row[type];if(oldVal.toUpperCase()===newVal)return;
+  const conflict=rows.find(r=>r.id!==id&&r[type]&&r[type].toUpperCase()===newVal);
+  if(conflict){
+    conflict[type]=oldVal;row[type]=newVal;
+    setTimeout(()=>{[id,conflict.id].forEach(rid=>{const tr=document.querySelector(`tr[data-id="${rid}"]`);if(tr){tr.classList.add('swapped');setTimeout(()=>tr.classList.remove('swapped'),700);}});},50);
+    showToast(`SWAP ${type==='box'?'BOX':'REG'}`,`${type==='box'?'BOX':'REG'} ${oldVal} ↔ ${newVal}\nVoos ${row.voo_dep} e ${conflict.voo_dep} trocados`,'y');
+    renderOCC();saveState();
+  }else{row[type]=newVal;if(type==='box')renderOCC();else renderStats();saveState();}
+}
+function onCellKey(e,el){
+  if(e.key==='Enter'){e.preventDefault();el.blur();}
+  if(e.key==='Escape'){el.blur();}
+  if(e.key==='Tab'){e.preventDefault();const cells=[...document.querySelectorAll('[contenteditable]')];const next=cells[cells.indexOf(el)+(e.shiftKey?-1:1)];if(next)next.focus();}
+}
+function onStatusChange(sel){
+  const row=rows.find(r=>r.id===parseInt(sel.dataset.id));
+  if(row){
+    row.status=sel.value;
+    row.statusChangedAt=new Date();
+    renderStats();
+    sel.className='cell-sel '+statusColor(sel.value);
+    const cell=sel.closest('.status-cell');
+    if(cell){
+      let t=cell.querySelector('.status-time');
+      if(!t){t=document.createElement('div');t.className='status-time';cell.appendChild(t);}
+      t.textContent=row.statusChangedAt.toLocaleTimeString('pt-BR',{hour12:false,hour:'2-digit',minute:'2-digit'});
+    }
+    saveState();
+  }
+}
+function addRow(){rows.push({id:nextId++,voo_arr:'',arr:'',sta:'',voo_dep:'',reg:'',to:'',std:'',box:'',pax:'',trip:'Local',orange:'',porao:'',dep:'',status:'aguardando',statusChangedAt:null});renderOCC();saveState();setTimeout(()=>{const lr=document.querySelector('tbody tr:last-child');if(lr){const f=lr.querySelector('[contenteditable]');if(f)f.focus();}},50);}
+function delSelected(){if(!selectedId){showHint('Selecione uma linha clicando no número dela');return;}const row=rows.find(r=>r.id===selectedId);const lbl=row?(row.voo_dep||`#${selectedId}`):selectedId;if(!confirm(`Remover voo ${lbl}?`))return;rows=rows.filter(r=>r.id!==selectedId);selectedId=null;renderOCC();saveState();showToast('VOO REMOVIDO',`Voo ${lbl} removido`,'a');}
+
+function populateAll(){
+  const active=rows.filter(r=>r.status!=='concluido');
+  const opts=f=>`<option value="${f.id}">${f.voo_dep||f.id} · BSB→${f.to} · BOX ${f.box}${isR(f.box)?' [RMT]':''}</option>`;
+  const base='<option value="">Selecionar voo...</option>';
+  ['fl-sel','lider-fsel','oc-fsel','af-voo','wcbd-voo'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=base+active.map(opts).join('');});
+  populateOCMoreSelect();
+  populateAFCnxVoo();
+}
+
+function populateAFCnxVoo(){
+  const el=document.getElementById('af-cnx-voo');if(!el)return;
+  // Apenas voos que têm chegada registrada (voo_arr preenchido)
+  const arrivals=rows.filter(r=>r.voo_arr&&r.voo_arr.trim()!=='');
+  el.innerHTML='<option value="">Selecionar voo chegando...</option>'+
+    arrivals.map(f=>{
+      const label=`${f.voo_arr}  ←  ${f.arr}${f.sta?'  STA '+f.sta:''}`;
+      const val=`${f.voo_arr} de ${f.arr}`;
+      return`<option value="${val}">${label}</option>`;
+    }).join('');
+}
+
+function onAFOrigemChange(){
+  const v=document.getElementById('af-origem').value;
+  const g=document.getElementById('af-cnx-group');
+  if(g)g.style.display=v==='Conexão'?'block':'none';
+}
+
+function updateBxPreview(){const id=parseInt(document.getElementById('fl-sel').value);const f=rows.find(r=>r.id===id);const g=document.getElementById('bxpg');if(f){document.getElementById('bxp').textContent='BOX '+f.box;g.style.display='block';document.getElementById('rw-tri').style.display=isR(f.box)?'block':'none';}else g.style.display='none';}
+function doDispatch(){
+  const op=document.getElementById('op-sel').value;const tr=document.getElementById('tr-sel').value;const fid=parseInt(document.getElementById('fl-sel').value);
+  if(!op||!tr||!fid){showAlert('da','⚠ Preencha todos os campos.',false);return;}
+  const f=rows.find(r=>r.id===fid);
+  dispatches.push({id:dNextId++,fid,fnum:f.voo_dep||f.id,box:f.box,op:op.split(' — ')[0],tr,sentAt:new Date(),arrived:false,arrivedAt:null,confirmedBy:null,rmt:isR(f.box)});
+  showAlert('da',`✓ Carreta ${tr} → BOX ${f.box}`,true);
+  document.getElementById('op-sel').value='';document.getElementById('tr-sel').value='';document.getElementById('fl-sel').value='';document.getElementById('bxpg').style.display='none';
+  showToast('DESPACHO ENVIADO',`Carreta ${tr} → BOX ${f.box}`,'o');saveState();renderDispatches();
+}
+
+function setTriagemTipo(tipo){
+  triagemTipo=tipo;
+  ['TL','TX'].forEach(t=>{const btn=document.getElementById('tri-'+t.toLowerCase()+'-btn');if(btn)btn.classList.toggle('active',t===tipo);});
+  const lbl=document.getElementById('tri-tipo-label');
+  if(lbl){lbl.textContent=tipo==='TL'?'TL — LOCAL':'TX — CONEXÃO';lbl.className='tag '+(tipo==='TL'?'g':'p');}
+}
+
+function openDispatchModal(){
+  renderDispatchCards();
+  document.getElementById('dispatch-modal').style.display='flex';
+}
+
+function closeDispatchModal(e){
+  if(e&&e.target!==document.getElementById('dispatch-modal'))return;
+  document.getElementById('dispatch-modal').style.display='none';
+}
+
+function renderDispatchCards(){
+  const active=rows.filter(r=>r.status!=='concluido');
+  const el=document.getElementById('dispatch-flight-cards');if(!el)return;
+  el.innerHTML=active.map(f=>{
+    const st=flightDispatchStatus[f.id]||'ativo';
+    const isEnc=st==='encerrado';const isOk=st==='ok';
+    return`<div class="dcard${isEnc?' encerrado':''}${isOk?' dcard-ok':''}" id="dcard-${f.id}">
+      ${isR(f.box)?'<span class="dcard-rmt">RMT</span>':''}
+      <div class="dcard-fnum">${f.voo_dep||f.id}</div>
+      <div class="dcard-route">BSB \u2192 ${f.to||'---'}</div>
+      <div class="dcard-box">BOX ${f.box||'--'}</div>
+      <div class="dcard-inputs">
+        <input class="dcard-input" id="dc1-${f.id}" placeholder="Carreta 1" maxlength="6">
+        <input class="dcard-input" id="dc2-${f.id}" placeholder="Carreta 2" maxlength="6">
+        <input class="dcard-input" id="dc3-${f.id}" placeholder="Carreta 3" maxlength="6">
+      </div>
+      <div class="dcard-actions">
+        <button class="dcard-btn-ok" onclick="marcarCardOK(${f.id})">OK</button>
+        <button class="dcard-btn-enc${isEnc?' enc-on':''}" onclick="toggleEncerrado(${f.id})">${isEnc?'REATIVAR':'ENCERRADO'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function marcarCardOK(fid){
+  flightDispatchStatus[fid]='ok';
+  const card=document.getElementById('dcard-'+fid);
+  if(card){card.classList.add('dcard-ok');card.classList.remove('encerrado');}
+  const btn=card?card.querySelector('.dcard-btn-ok'):null;
+  if(btn){btn.style.borderColor='var(--green)';btn.style.color='var(--green)';}
+}
+
+function toggleEncerrado(fid){
+  const isEnc=(flightDispatchStatus[fid]||'ativo')==='encerrado';
+  flightDispatchStatus[fid]=isEnc?'ativo':'encerrado';
+  renderDispatchCards();
+}
+
+function createDispatch(fid,trNum,tipo){
+  const f=rows.find(r=>r.id===fid);
+  if(!f||!trNum||!String(trNum).trim())return false;
+  dispatches.push({id:dNextId++,fid,fnum:f.voo_dep||f.id,box:f.box,op:tipo,tr:String(trNum).trim().toUpperCase(),sentAt:new Date(),arrived:false,arrivedAt:null,confirmedBy:null,rmt:isR(f.box)});
+  return true;
+}
+
+function enviarTodosDespachos(){
+  const active=rows.filter(r=>r.status!=='concluido');
+  let total=0;
+  active.forEach(f=>{
+    const vals=[1,2,3].map(n=>{const el=document.getElementById('dc'+n+'-'+f.id);return el?el.value.trim():'';}).filter(Boolean);
+    vals.forEach(tr=>{if(createDispatch(f.id,tr,triagemTipo))total++;});
+  });
+  if(total>0){
+    showToast('DESPACHO ENVIADO',total+' carreta(s) · '+triagemTipo,'o');
+    saveState();renderDispatches();
+    document.getElementById('dispatch-modal').style.display='none';
+  }else{
+    showHint('Preencha ao menos uma carreta para despachar');
+  }
+}
+
+function confirmLider(){const id=parseInt(document.getElementById('lider-fsel').value);if(!id)return;liderFid=id;const f=rows.find(r=>r.id===id);document.getElementById('lider-ss').style.display='none';document.getElementById('lider-dash').style.display='block';document.getElementById('lider-bn').textContent=f.voo_dep||f.id;document.getElementById('lider-bd').textContent=`BSB → ${f.to} · BOX ${f.box} · ${f.std}`;renderDispatches();}
+function changeLider(){liderFid=null;document.getElementById('lider-ss').style.display='flex';document.getElementById('lider-dash').style.display='none';}
+
+// OC multi-flight
+function populateOCMoreSelect(){
+  const el=document.getElementById('oc-more-fsel');if(!el)return;
+  const active=rows.filter(r=>r.status!=='concluido'&&!ocFlights.includes(r.id));
+  el.innerHTML='<option value="">Assumir outro voo...</option>'+active.map(f=>`<option value="${f.id}">${f.voo_dep||f.id} · BOX ${f.box}${isR(f.box)?' [RMT]':''}</option>`).join('');
+}
+
+function renderOCFlightChips(){
+  const el=document.getElementById('oc-flight-chips');if(!el)return;
+  el.innerHTML=ocFlights.map(fid=>{
+    const f=rows.find(r=>r.id===fid);
+    const isActive=fid===ocActiveFid;
+    return`<div class="oc-flight-chip${isActive?' active':''}" onclick="setOCActiveFlight(${fid})">${f?(f.voo_dep||fid):fid} · BOX ${f?f.box:'?'}</div>`;
+  }).join('');
+}
+
+function setOCActiveFlight(fid){
+  ocActiveFid=fid;
+  const f=rows.find(r=>r.id===fid);
+  document.getElementById('oc-bn').textContent=f?(f.voo_dep||f.id):fid;
+  document.getElementById('oc-bd').textContent=f?`BSB → ${f.to} · BOX ${f.box} · ${f.std}`:'';
+  renderOCFlightChips();
+  renderOCContent();
+  renderDispatches();
+}
+
+function confirmOC(){
+  const id=parseInt(document.getElementById('oc-fsel').value);if(!id)return;
+  if(!ocFlights.includes(id))ocFlights.push(id);
+  document.getElementById('oc-ss').style.display='none';
+  document.getElementById('oc-dash').style.display='block';
+  setOCActiveFlight(id);
+  populateOCMoreSelect();
+}
+
+function assumeMoreFlight(){
+  const id=parseInt(document.getElementById('oc-more-fsel').value);if(!id)return;
+  if(!ocFlights.includes(id))ocFlights.push(id);
+  document.getElementById('oc-more-fsel').value='';
+  const f=rows.find(r=>r.id===id);
+  showToast('VOO ASSUMIDO',`Voo ${f?f.voo_dep:id} adicionado à sua lista`,'o');
+  setOCActiveFlight(id);
+  populateOCMoreSelect();
+}
+
+function abandonarVoo(){
+  if(!ocActiveFid)return;
+  const f=rows.find(r=>r.id===ocActiveFid);
+  if(!confirm(`Abandonar voo ${f?f.voo_dep:ocActiveFid}?`))return;
+  ocFlights=ocFlights.filter(id=>id!==ocActiveFid);
+  if(ocFlights.length===0){
+    ocActiveFid=null;
+    document.getElementById('oc-dash').style.display='none';
+    document.getElementById('oc-ss').style.display='flex';
+    populateAll();
+  }else{
+    setOCActiveFlight(ocFlights[0]);
+    populateOCMoreSelect();
+  }
+}
+
+function confirmArrival(did,role){
+  const d=dispatches.find(x=>x.id===did);if(!d||d.arrived)return;
+  d.arrived=true;d.arrivedAt=new Date();d.confirmedBy=role;
+  const s=Math.floor((d.arrivedAt-d.sentAt)/1000);
+  showToast('CHEGADA CONFIRMADA',`${d.fnum} · BOX ${d.box}\n${Math.floor(s/60)}min ${s%60}s · por ${role}`,'g');
+  saveState();renderDispatches();renderOCContent();
+}
+
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+const elapsed=t=>fmt(Math.floor((new Date()-t)/1000));
+
+function dCard(d,role){
+  return`<div class="di${d.arrived?' ar':''}">
+    <div class="dh"><div class="dfn">${d.fnum}</div><span id="el-${d.id}-${role}" class="el">${d.arrived?'--:--':elapsed(d.sentAt)}</span></div>
+    <div class="dd"><span>🚛 ${d.tr}</span><span>📦 BOX ${d.box}${d.rmt?' ⚠':''}</span><span>👤 ${d.op}</span></div>
+    <div style="font-size:11px;color:var(--text3);font-family:var(--mono)">Saída: ${d.sentAt.toLocaleTimeString('pt-BR',{hour12:false})}</div>
+    ${d.arrived?`<div class="confirmed-by">✓ Confirmado por: ${d.confirmedBy} · ${d.arrivedAt.toLocaleTimeString('pt-BR',{hour12:false})}</div>`:`<button class="btn-ch" onclick="confirmArrival(${d.id},'${role}')">✓ CHEGOU NO BOX</button>`}
+  </div>`;
+}
+function aCard(d){const s=Math.floor((d.arrivedAt-d.sentAt)/1000);return`<div class="di ar"><div class="dh"><div class="dfn">${d.fnum}</div><span style="color:var(--green);font-family:var(--mono);font-size:11px">${Math.floor(s/60)}m ${s%60}s</span></div><div class="dd"><span>🚛 ${d.tr}</span><span>📦 BOX ${d.box}</span></div><div class="confirmed-by">✓ ${d.confirmedBy} · ${d.arrivedAt.toLocaleTimeString('pt-BR',{hour12:false})}</div></div>`;}
+
+function renderDispatches(){
+  const E=m=>`<div class="empty">${m}</div>`;
+  const tri=document.getElementById('tri-disp');if(tri)tri.innerHTML=dispatches.length===0?E('Nenhum despacho registrado'):dispatches.map(d=>dCard(d,'Triagem')).join('');
+  if(liderFid){const mine=dispatches.filter(d=>d.fid===liderFid);const ld=document.getElementById('lider-disp');if(ld)ld.innerHTML=mine.length===0?E('Nenhuma carreta para este voo'):mine.map(d=>dCard(d,'Líder')).join('');}
+  if(ocActiveFid){
+    const pend=dispatches.filter(d=>d.fid===ocActiveFid&&!d.arrived);const arr=dispatches.filter(d=>d.fid===ocActiveFid&&d.arrived);
+    const op=document.getElementById('oc-pend');const oa=document.getElementById('oc-arr');
+    if(op)op.innerHTML=pend.length===0?E('Nenhuma carreta em trânsito'):pend.map(d=>dCard(d,'OC')).join('');
+    if(oa)oa.innerHTML=arr.length===0?E('Nenhuma chegada registrada'):arr.map(d=>aCard(d)).join('');
+  }
+  clearInterval(window._et);
+  const active=dispatches.filter(d=>!d.arrived);
+  if(active.length>0){window._et=setInterval(()=>{active.forEach(d=>{['Triagem','Líder','OC'].forEach(role=>{const el=document.getElementById(`el-${d.id}-${role}`);if(el){const s=Math.floor((new Date()-d.sentAt)/1000);el.textContent=fmt(s);el.className='el'+(s>300?' late':'');}});});},1000);}
+}
+
+function afCardOC(i){
+  const hasSol=i.deliverySolicited;
+  const hasRec=!!i.ocReceivedAt;
+  let receiptHtml='';
+  if(hasSol&&!hasRec){
+    receiptHtml=`<div class="af-receipt-section">
+      <div style="font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--text3);margin-bottom:8px;">REGISTRAR RECEBIMENTO</div>
+      <div class="af-receipt-row">
+        <div class="time-field">
+          <label class="fl">HORA</label>
+          <input type="number" class="time-input-box" id="af-h-${i.id}" min="0" max="23" placeholder="--"
+            onfocus="if(!this.value)initAFReceiptTime(${i.id})" oninput="checkAFRecvBtn(${i.id})">
+        </div>
+        <div class="time-sep">:</div>
+        <div class="time-field">
+          <label class="fl">MIN</label>
+          <input type="number" class="time-input-box" id="af-m-${i.id}" min="0" max="59" placeholder="--"
+            onfocus="if(!this.value)initAFReceiptTime(${i.id})" oninput="checkAFRecvBtn(${i.id})">
+        </div>
+        <button class="btn-recv" id="btn-recv-${i.id}" disabled onclick="registrarRecebimentoAF(${i.id})">✓ RECEBIDO</button>
+      </div>
+    </div>`;
+  }else if(hasRec){
+    receiptHtml=`<div class="recv-ok">✓ Recebido às ${i.ocReceivedAt.toLocaleTimeString('pt-BR',{hour12:false,hour:'2-digit',minute:'2-digit'})}</div>`;
+  }
+  return`<div class="af-card${hasRec?' af-received':''}">
+    <div class="af-card-head">
+      <div class="af-pax">${gunImg(14)} ${i.pax}</div>
+      ${hasSol&&!hasRec?'<span style="color:var(--yellow);font-family:var(--mono);font-size:10px;letter-spacing:1px;">ENTREGA SOLICITADA</span>':''}
+      ${hasRec?'<span style="color:var(--green);font-family:var(--mono);font-size:10px;letter-spacing:1px;">RECEBIDA ✓</span>':''}
+    </div>
+    <div class="af-detail"><span>${i.origem} → ${i.destino}</span><span>LOC: ${i.loc}</span><span>${i.registeredAt.toLocaleTimeString('pt-BR',{hour12:false})}</span></div>
+    ${receiptHtml}
+  </div>`;
+}
+
+function initAFReceiptTime(afId){
+  const now=new Date();
+  const h=document.getElementById('af-h-'+afId);
+  const m=document.getElementById('af-m-'+afId);
+  if(h&&!h.value){h.value=String(now.getHours()).padStart(2,'0');h.classList.add('set');}
+  if(m&&!m.value){m.value=String(now.getMinutes()).padStart(2,'0');m.classList.add('set');}
+  checkAFRecvBtn(afId);
+}
+
+function checkAFRecvBtn(afId){
+  const h=document.getElementById('af-h-'+afId);
+  const m=document.getElementById('af-m-'+afId);
+  const btn=document.getElementById('btn-recv-'+afId);
+  if(h&&m&&btn){
+    const ok=h.value!==''&&m.value!=='';
+    btn.disabled=!ok;
+    if(h.value!=='')h.classList.add('set');
+    if(m.value!=='')m.classList.add('set');
+  }
+}
+
+function registrarRecebimentoAF(afId){
+  const h=document.getElementById('af-h-'+afId);
+  const m=document.getElementById('af-m-'+afId);
+  const i=specialItems.find(x=>x.id===afId);
+  if(!i||!h||!m)return;
+  const hv=parseInt(h.value),mv=parseInt(m.value);
+  if(isNaN(hv)||isNaN(mv))return;
+  const t=new Date();t.setHours(hv,mv,0,0);
+  i.ocReceivedAt=t;
+  saveState();
+  showToast('AF RECEBIDA',`${i.pax} · ${String(hv).padStart(2,'0')}:${String(mv).padStart(2,'0')}`,'g');
+  renderOCContent();
+}
+
+function renderOCContent(){
+  if(!ocActiveFid)return;
+  const E=m=>`<div class="empty">${m}</div>`;
+  const afs=specialItems.filter(i=>i.type==='AF'&&i.fid===ocActiveFid);
+  const afEl=document.getElementById('oc-af-list');
+  if(afEl)afEl.innerHTML=afs.length===0?E('Nenhuma AF registrada'):afs.map(afCardOC).join('');
+  const afBtn=document.getElementById('btn-af-sol');
+  if(afBtn){const pnd=afs.filter(i=>!i.deliverySolicited);afBtn.disabled=pnd.length===0;afBtn.innerHTML=`${gunImg(16)} SOLICITAR AF (${pnd.length})`;}
+  const wcbds=specialItems.filter(i=>i.type==='WCBD'&&i.fid===ocActiveFid);
+  const wcEl=document.getElementById('oc-wcbd-list');
+  if(wcEl)wcEl.innerHTML=wcbds.length===0?E('Nenhum WCBD registrado'):wcbds.map(i=>`<div class="wcbd-card"><div class="wcbd-pax">♿ ${i.pax}</div><div class="af-detail" style="margin-top:4px;"><span>${i.origem} → ${i.destino}</span><span>${i.registeredAt.toLocaleTimeString('pt-BR',{hour12:false})}</span></div></div>`).join('');
+  const svcEl=document.getElementById('svc-btns');
+  if(svcEl){
+    const svcs=[
+      {type:'ESTEIRA',role:'esteira',label:'ESTEIRA'},
+      {type:'QTU',   role:'qtu',    label:'QTU'},
+      {type:'QTA',   role:'qta',    label:'QTA'},
+    ];
+    const fallbackIcon={ESTEIRA:'🛄',QTU:'🔧',QTA:'🚰'};
+    svcEl.innerHTML=svcs.map(s=>{
+      const hist=svcRequests.filter(r=>r.type===s.type&&r.fid===ocActiveFid);
+      const hasReq=hist.length>0;
+      const iconHtml=SVCICONS[s.role]
+        ?`<img src="${SVCICONS[s.role]}" style="width:30px;height:30px;object-fit:contain;" alt="${s.label}">`
+        :`<span class="svc-icon">${fallbackIcon[s.type]}</span>`;
+      const histHtml=hasReq
+        ?`<div class="svc-history">${hist.map(r=>`<span>${r.requestedAt.toLocaleTimeString('pt-BR',{hour12:false,hour:'2-digit',minute:'2-digit'})}</span>`).join('')}</div>`
+        :'';
+      return`<div class="svc-block">
+        <button class="svc-btn${hasReq?' has-req':''}" onclick="requestService('${s.type}')">
+          <div style="display:flex;align-items:center;gap:14px;">
+            ${iconHtml}
+            <span>${s.label}</span>
+            ${hasReq?`<span class="svc-count">${hist.length}×</span>`:''}
+          </div>
+          <span style="font-size:16px;color:var(--text3);">→</span>
+        </button>
+        ${histHtml}
+      </div>`;
+    }).join('');
+  }
+}
+
+function solicitarEntregaAF(){
+  if(!ocActiveFid)return;
+  const f=rows.find(r=>r.id===ocActiveFid);
+  // Captura apenas as AFs pendentes neste exato momento (snapshot)
+  const pendingIds=specialItems
+    .filter(i=>i.type==='AF'&&i.fid===ocActiveFid&&!i.deliverySolicited)
+    .map(i=>i.id);
+  if(!pendingIds.length)return;
+  const now=new Date();
+  specialItems.forEach(i=>{
+    if(pendingIds.includes(i.id)){i.deliverySolicited=true;i.deliveryAt=now;}
+  });
+  showToast('AF SOLICITADA',`${pendingIds.length} AF(s) · Voo ${f?f.voo_dep:''}\nAguardando confirmação de recebimento`,'r');
+  saveState();renderOCContent();renderAuxLists();
+}
+
+function requestService(type){
+  if(!ocActiveFid)return;
+  const f=rows.find(r=>r.id===ocActiveFid);
+  const operador=document.getElementById('oc-operador')?.value||'Base';
+  const entry={id:svcNextId++,type,fid:ocActiveFid,fnum:f?f.voo_dep:'',requestedAt:new Date(),createdAt:Date.now(),operador};
+  svcRequests.push(entry);
+  const icons={ESTEIRA:'🛄',QTU:'🔧',QTA:'🚰'};
+  showToast('SOLICITADO',`${icons[type]} ${type} · Voo ${f?f.voo_dep:''} · ${operador}`,'y');
+  saveState();renderOCContent();addSingleBanner(entry);
+  scheduleAutoDismiss(entry.id);
+}
+
+function registrarAF(){
+  const fid=parseInt(document.getElementById('af-voo').value);
+  const pax=document.getElementById('af-pax').value.trim();
+  const origemTipo=document.getElementById('af-origem').value;
+  const origemCnx=document.getElementById('af-cnx-voo')?document.getElementById('af-cnx-voo').value:'';
+  const loc=document.getElementById('af-loc').value.trim().toUpperCase();
+  if(!origemTipo){showAlert('af-alert','⚠ Selecione a origem.',false);return;}
+  if(origemTipo==='Conexão'&&!origemCnx){showAlert('af-alert','⚠ Selecione o voo de conexão.',false);return;}
+  if(!fid||!pax||!loc){showAlert('af-alert','⚠ Preencha todos os campos.',false);return;}
+  const origem=origemTipo==='Conexão'?origemCnx:'Local';
+  const f=rows.find(r=>r.id===fid);
+  const destino=f?f.to:'';
+  specialItems.push({id:spNextId++,type:'AF',fid,fnum:f?f.voo_dep:'',pax,origem,destino,loc,registeredAt:new Date(),deliverySolicited:false,deliveryAt:null,ocReceivedAt:null,auxDelivered:false,auxDeliveredAt:null,shift:auxShift});
+  showAlert('af-alert',`✓ AF registrada · ${pax} · LOC ${loc}`,true);
+  ['af-pax','af-loc'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('af-voo').value='';
+  document.getElementById('af-origem').value='';
+  document.getElementById('af-cnx-voo').value='';
+  document.getElementById('af-cnx-group').style.display='none';
+  showToast('AF REGISTRADA',`PAX: ${pax} · Voo ${f?f.voo_dep:''}`,'r');
+  saveState();renderAuxLists();renderOCC();
+}
+
+function registrarWCBD(){
+  const fid=parseInt(document.getElementById('wcbd-voo').value);const pax=document.getElementById('wcbd-pax').value.trim();
+  const origem=document.getElementById('wcbd-origem').value.trim();const destino=document.getElementById('wcbd-destino').value.trim().toUpperCase();
+  if(!fid||!pax||!origem||!destino){showAlert('wcbd-alert','⚠ Preencha todos os campos.',false);return;}
+  const f=rows.find(r=>r.id===fid);
+  specialItems.push({id:spNextId++,type:'WCBD',fid,fnum:f?f.voo_dep:'',pax,origem,destino,loc:'',registeredAt:new Date(),deliverySolicited:false,deliveryAt:null,ocReceivedAt:null,auxDelivered:false,auxDeliveredAt:null,shift:auxShift});
+  showAlert('wcbd-alert',`✓ WCBD registrado · ${pax}`,true);
+  ['wcbd-pax','wcbd-origem','wcbd-destino'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('wcbd-voo').value='';
+  showToast('WCBD REGISTRADO',`PAX: ${pax} · Voo ${f?f.voo_dep:''}`,'p');
+  saveState();renderAuxLists();renderOCC();
+}
+
+function setShift(shift){
+  auxShift=shift;
+  ['madrugada','manha','tarde','noite'].forEach(s=>{const btn=document.getElementById('sh-'+s);if(btn)btn.classList.toggle('active',s===shift);});
+  renderAuxLists();
+}
+
+function renderAuxLists(){
+  const E=m=>`<div class="empty">${m}</div>`;
+  const shiftItems=specialItems.filter(i=>(i.shift||auxShift)===auxShift);
+  const afCount=shiftItems.filter(i=>i.type==='AF').length;
+  const wcbdCount=shiftItems.filter(i=>i.type==='WCBD').length;
+  const el=document.getElementById('aux-list');
+  if(el)el.innerHTML=`<div class="turno-counts">
+    <div class="count-block"><div class="count-num cn-r">${afCount}</div><div class="count-lbl">${gunImg(18)} AF</div></div>
+    <div class="count-block"><div class="count-num cn-b">${wcbdCount}</div><div class="count-lbl">&#9855; WCBD</div></div>
+  </div>`;
+  const pEl=document.getElementById('aux-af-pending');
+  if(pEl){
+    const pnd=specialItems.filter(i=>i.type==='AF'&&i.deliverySolicited&&!i.auxDelivered);
+    pEl.innerHTML=pnd.length===0?E('Nenhuma solicitação pendente'):pnd.map(i=>`<div class="af-card af-pending" onclick="showAFModal(${i.id})">
+      <div class="af-card-head">
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <div class="af-voo-num">VOO ${i.fnum}</div>
+          <div class="af-pax" style="font-size:11px;">${gunImg(13)} ${i.pax}</div>
+        </div>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--text3);align-self:flex-start;">&rsaquo; clique</span>
+      </div>
+      <div class="af-detail" style="margin-top:6px;"><span>${i.origem} \u2192 ${i.destino}</span><span>LOC: ${i.loc}</span></div>
+      <div class="aux-pending">&#9888; Solicitado \xe0s ${i.deliveryAt?i.deliveryAt.toLocaleTimeString('pt-BR',{hour12:false}):''}</div>
+    </div>`).join('');
+  }
+}
+
+function showAFModal(afId){
+  afModalId=afId;
+  const i=specialItems.find(x=>x.id===afId);if(!i)return;
+  document.getElementById('af-modal-detail').innerHTML=
+    `<b>PAX:</b> ${i.pax}<br><b>Voo:</b> ${i.fnum}<br><b>Rota:</b> ${i.origem} → ${i.destino}<br><b>LOC:</b> ${i.loc}<br><b>Solicitado às:</b> ${i.deliveryAt?i.deliveryAt.toLocaleTimeString('pt-BR',{hour12:false}):'--'}`;
+  document.getElementById('af-modal').style.display='flex';
+}
+
+function closeAFModal(e){
+  if(e&&e.target!==document.getElementById('af-modal'))return;
+  document.getElementById('af-modal').style.display='none';
+  afModalId=null;
+}
+
+function marcarAFEntregue(){
+  if(!afModalId)return;
+  const i=specialItems.find(x=>x.id===afModalId);if(!i)return;
+  i.auxDelivered=true;i.auxDeliveredAt=new Date();
+  document.getElementById('af-modal').style.display='none';
+  afModalId=null;
+  showToast('AF ENTREGUE',`${i.pax} · Registrado pelo Aux`,'g');
+  saveState();renderAuxLists();
+}
+
+function showAlert(id,msg,ok){const el=document.getElementById(id);if(!el)return;el.textContent=msg;el.style.cssText=ok?'background:rgba(0,230,118,0.08);border-color:rgba(0,230,118,0.3);border-left-color:var(--green);color:var(--green)':'background:rgba(255,61,61,0.08);border-color:rgba(255,61,61,0.3);border-left-color:var(--red);color:var(--red)';el.classList.add('show');setTimeout(()=>el.classList.remove('show'),4000);}
+function showToast(title,msg,type){const t=document.getElementById('toast');document.getElementById('tt').textContent=title;document.getElementById('tm').textContent=msg;const cls={y:'yt',g:'gt',o:'ot',r:'rt',p:'pt'}[type]||'';t.className='toast'+(cls?' '+cls:'');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),4500);}
+function showHint(msg){const h=document.getElementById('swap-hint');h.textContent=msg;h.classList.add('show');setTimeout(()=>h.classList.remove('show'),3000);}
+
+// Load state from localStorage or use default, then render
+loadState();
+renderOCC();
+populateAll();
+applyStaticGunIcons();
+// Init turno selector visual state
+(function(){const btn=document.getElementById('sh-'+auxShift);if(btn)btn.classList.add('active');})();
+
+// URL param: auto-select view on load
+(function(){
+  const p=new URLSearchParams(window.location.search).get('view');
+  if(p){
+    const t=document.querySelector(`[data-view="${p}"]`);
+    setView(p,t);
+  }
+})();
+</script>
+</body>
+</html>
